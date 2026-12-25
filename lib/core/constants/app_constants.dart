@@ -15,14 +15,24 @@ abstract final class AppConstants {
       category: 'Fitness',
     ),
     PromptSuggestion(
-      label: '5-day morning runner plan',
-      prompt: '5-day beginner morning running & mobility plan',
+      label: '5-day Tokyo (\$1200)',
+      prompt: '5-day trip to Tokyo under \$1200',
+      category: 'Travel',
+    ),
+    PromptSuggestion(
+      label: '30-min upper body',
+      prompt: '30-min upper body dumbbell workout',
       category: 'Fitness',
     ),
     PromptSuggestion(
-      label: 'Weekend trek packing list',
-      prompt: 'Weekend mountain trek budget and packing checklist',
-      category: 'Travel',
+      label: 'Bali + morning workouts',
+      prompt: '4-day Bali trip with 15-min morning workouts',
+      category: 'Hybrid',
+    ),
+    PromptSuggestion(
+      label: '15-min yoga mobility',
+      prompt: '15-min beginner morning yoga mobility flow',
+      category: 'Fitness',
     ),
   ];
 }

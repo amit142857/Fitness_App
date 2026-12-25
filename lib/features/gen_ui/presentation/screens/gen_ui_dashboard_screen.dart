@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +45,81 @@ class _GenUiDashboardScreenState extends ConsumerState<GenUiDashboardScreen> {
         curve: Curves.easeOutCubic,
       );
     }
+  }
+
+  void _openJsonInspector(Map<String, dynamic> json) {
+    final pretty = const JsonEncoder.withIndent('  ').convert(json);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.62,
+          maxChildSize: 0.9,
+          builder: (context, controller) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.outlineVariant,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Icon(Icons.data_object_rounded,
+                          color: colors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Live GenUI JSON Payload',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colors.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: SingleChildScrollView(
+                        controller: controller,
+                        child: SelectableText(
+                          pretty,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFamily: 'monospace',
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _openRecentPlansSheet() {
@@ -168,6 +245,8 @@ class _GenUiDashboardScreenState extends ConsumerState<GenUiDashboardScreen> {
                 _ActivePlanMetaBar(
                   prompt: activeLayout.prompt,
                   blockCount: activeLayout.blocks.length,
+                  onRemix: () => _handleSubmit(activeLayout.prompt),
+                  onInspectJson: () => _openJsonInspector(activeLayout.toJson()),
                   onNewDashboard: () =>
                       ref.read(genUiDashboardProvider.notifier).clearActive(),
                 ),
@@ -200,11 +279,15 @@ class _ActivePlanMetaBar extends StatelessWidget {
   const _ActivePlanMetaBar({
     required this.prompt,
     required this.blockCount,
+    required this.onRemix,
+    required this.onInspectJson,
     required this.onNewDashboard,
   });
 
   final String prompt;
   final int blockCount;
+  final VoidCallback onRemix;
+  final VoidCallback onInspectJson;
   final VoidCallback onNewDashboard;
 
   @override
@@ -216,7 +299,7 @@ class _ActivePlanMetaBar extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Rendered $blockCount native widgets for "$prompt"',
+            '$blockCount widgets • "$prompt"',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium?.copyWith(
@@ -224,10 +307,22 @@ class _ActivePlanMetaBar extends StatelessWidget {
             ),
           ),
         ),
+        IconButton(
+          tooltip: 'Inspect JSON payload',
+          onPressed: onInspectJson,
+          icon: const Icon(Icons.data_object_rounded, size: 18),
+          visualDensity: VisualDensity.compact,
+        ),
         TextButton.icon(
+          onPressed: onRemix,
+          icon: const Icon(Icons.shuffle_rounded, size: 16),
+          label: const Text('Remix'),
+        ),
+        IconButton(
+          tooltip: 'New dashboard',
           onPressed: onNewDashboard,
-          icon: const Icon(Icons.add_rounded, size: 16),
-          label: const Text('New'),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          visualDensity: VisualDensity.compact,
         ),
       ],
     );
