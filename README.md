@@ -32,7 +32,10 @@ Instead of plain text or Markdown chat bubbles, PulsePath turns natural-language
 
 | Category | Capability |
 | :--- | :--- |
-| **🧠 Natural-Language Prompt Bar** | Floating Material 3 prompt bar pinned at the bottom with 4 quick-tap suggestion chips (*3-day Pokhara trip*, *20-min bodyweight workout*, *5-day morning runner plan*, *Weekend trek packing list*). |
+| **🧠 Natural-Language Prompt Bar** | Floating Material 3 prompt bar pinned at the bottom with 6 quick-tap suggestion chips (*3-day Pokhara trip*, *20-min bodyweight workout*, *5-day Tokyo (\$1200)*, *30-min upper body*, *Bali + morning workouts*, *15-min yoga mobility*). |
+| **🔀 Dynamic Prompt Analyzer & Remix** | Parses intent (`travel`, `trek`, `workout`, `yogaMobility`, `running`, or `hybrid`), days, minutes, budget + currency (`$`, `€`, `£`, `₹`, `NPR`), equipment, difficulty, vibe, and group type — plus a **Remix** button that generates fresh variations (`Remix #1`, `Remix #2`, …). |
+| **🧬 Hybrid Travel + Fitness Layouts** | Mixed prompts like *"4-day Bali trip with 15-min morning workouts"* dynamically emit both a multi-day `DayAccordionWidget` and a live `WorkoutTimerWidget`. |
+| **🧾 Live JSON Payload Inspector** | Tap the `{ }` button in the active plan bar to inspect the exact formatted JSON payload driving the rendered native widgets. |
 | **🧩 Dynamic Native Widgets** | Polymorphic `GenUiBlock` sealed class rendered into real interactive Flutter components via an exhaustive switch dispatcher (`GenUiRenderer`). |
 | **⏱️ Live Workout Timer** | Interactive countdown timer (`Start` / `Pause` / `Reset`) with circular progress indicator and per-exercise completion checkboxes. |
 | **🗺️ Expandable Itineraries** | Multi-day `ExpansionTile` accordions with timed stops, icons, travel notes, and done checkboxes with per-day completion counts. |
@@ -40,7 +43,7 @@ Instead of plain text or Markdown chat bubbles, PulsePath turns natural-language
 | **📊 Budget & Metrics Cards** | Clean metric breakdowns with summary headers, captions, and normalized progress bars. |
 | **🛡️ Graceful Fallbacks** | Unknown AI widget `type` values render a clean `UnknownBlockCard` instead of crashing the app. |
 | **🎨 Adaptive Light & Dark Mode** | Material 3 theme seeded with teal (`#0D9488`), instant light/dark toggle in the app bar. |
-| **✨ Smooth Motion & Shimmer** | Staggered fade + slide entrance animations (`flutter_animate`) and skeleton shimmer loading state. |
+| **✨ Smooth Motion & Shimmer** | Staggered fade + slide entrance animations (`flutter_animate`) and skeleton shimmer loading state with animated generation stage copy. |
 | **📌 Recent & Pinned Plans** | In-memory history with a **Recent Plans** bottom sheet, plan count badge, and pin-to-top sorting. |
 
 ---
@@ -51,9 +54,9 @@ The project follows **Clean Architecture** with **feature-first** organization:
 
 ```mermaid
 flowchart LR
-    UI["Dashboard Screen\n(Prompt Bar & Chips)"] --> State["Riverpod Notifier\n(genUiDashboardProvider)"]
+    UI["Dashboard Screen\n(Prompt Bar, Remix & Chips)"] --> State["Riverpod Notifier\n(genUiDashboardProvider)"]
     State --> Repo["GenUiRepository\n(Abstract Interface)"]
-    Repo --> Mock["MockGenUiService\n(Local Demo JSON)"]
+    Repo --> Mock["MockGenUiService\n+ ParsedPrompt Engine"]
     Repo -.-> Remote["RemoteGenUiService\n(Gemini / OpenAI Stub)"]
     Mock --> Parser["GenUiLayoutResponse.fromJson\n& Sealed GenUiBlock"]
     Parser --> Renderer["GenUiRenderer\n(Exhaustive Switch)"]
@@ -70,7 +73,8 @@ flowchart LR
 - **`core/`** — Shared theme (Material 3 light/dark), app constants & suggestion chips, typed exceptions, and defensive JSON parsing helpers.
 - **`features/gen_ui/domain/`** — Pure immutable models (`GenUiLayoutResponse`, sealed `GenUiBlock` hierarchy) and the `GenUiRepository` contract. Zero UI or network dependencies.
 - **`features/gen_ui/data/`** — Concrete repository implementations:
-  - `MockGenUiService`: Generates realistic raw JSON payloads for Travel & Fitness prompts and decodes them through the real parser.
+  - `ParsedPrompt` (`prompt_analyzer.dart`): Extracts intent, duration (days/minutes), budget + currency, destination/subject, equipment, difficulty, pace, vibe, and group type from free-form text.
+  - `MockGenUiService`: Procedurally builds varied Travel, Trek, Workout, Yoga/Mobility, Running, and Hybrid JSON payloads (with curated stops for Pokhara, Tokyo, Bali, Goa, and Paris plus dynamic builders for any city) and decodes them through the real parser.
   - `RemoteGenUiService`: Ready-to-wire stub including the full `systemPromptTemplate` schema contract.
 - **`features/gen_ui/presentation/`** — Riverpod state (`Notifier` / `NotifierProvider`), `GenUiRenderer` dispatcher, native interactive cards, shimmer skeleton, bottom sheet, and the main dashboard screen.
 
@@ -147,7 +151,8 @@ fitness_app/
 │   └── features/
 │       └── gen_ui/
 │           ├── data/
-│           │   ├── mock_gen_ui_service.dart        # Local demo generator (zero API key)
+│           │   ├── mock_gen_ui_service.dart        # Procedural dynamic JSON generator & Remix engine
+│           │   ├── prompt_analyzer.dart            # Natural-language intent & parameter parser
 │           │   └── remote_gen_ui_service.dart      # LLM stub + system prompt template
 │           ├── domain/
 │           │   ├── models/
@@ -172,7 +177,7 @@ fitness_app/
 │                   ├── unknown_block_card.dart     # Graceful unsupported-block fallback
 │                   └── workout_timer_widget.dart   # Live countdown timer + exercises
 ├── test/
-│   └── widget_test.dart                            # JSON contract, mock service & UI tests
+│   └── widget_test.dart                            # JSON contract, dynamic parsing, hybrid, Remix & UI tests
 └── pubspec.yaml
 ```
 
